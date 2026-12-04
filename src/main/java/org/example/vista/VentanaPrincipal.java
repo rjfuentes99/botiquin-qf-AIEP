@@ -24,6 +24,8 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 
 /**
@@ -70,6 +72,7 @@ public class VentanaPrincipal extends JFrame {
     private final JButton btnAgregar = new JButton("Agregar");
     private final JButton btnModificar = new JButton("Modificar");
     private final JButton btnEliminar = new JButton("Eliminar");
+    private final JButton btnCancelar = new JButton("Cancelar");
 
     public VentanaPrincipal() {
         super("Botiquín - Medicamentos");
@@ -177,9 +180,11 @@ public class VentanaPrincipal extends JFrame {
         btnAgregar.addActionListener(e -> agregar());
         btnModificar.addActionListener(e -> modificar());
         btnEliminar.addActionListener(e -> eliminar());
+        btnCancelar.addActionListener(e -> limpiarFormulario());
         panel.add(btnAgregar);
         panel.add(btnModificar);
         panel.add(btnEliminar);
+        panel.add(btnCancelar);
         return panel;
     }
 
@@ -189,14 +194,32 @@ public class VentanaPrincipal extends JFrame {
 
     /** Botón "Agregar". */
     private void agregar() {
-        // TODO: Agregar un medicamento nuevo:
-        //  1. Validar el formulario (nombre, principio activo y uso no vacíos;
-        //     vencimiento con formato AAAA-MM-DD -> LocalDate.parse(txtVencimiento.getText().trim())).
-        //  2. Crear new Medicamento(nombre, principioActivo, uso, forma, vencimiento)
-        //     (forma = (String) cbForma.getSelectedItem()).
-        //  3. Llamar a dao.agregar(m) dentro de try/catch (SQLException -> mostrarError(...)).
-        //  4. Llamar a cargarTabla() y limpiarFormulario().
-        JOptionPane.showMessageDialog(this, "Agregar: pendiente de implementar.");
+        Medicamento m = leerFormulario();
+        if (m == null) {
+            return; // faltaba un dato: ya se mostró el aviso
+        }
+        try {
+            // CRUVM-14: no permitir repetidos
+            if (dao.existeNombre(m.getNombre())) {
+                JOptionPane.showMessageDialog(this,
+                        "El medicamento \"" + m.getNombre() + "\" ya está anotado en el botiquín.",
+                        "Medicamento repetido", JOptionPane.WARNING_MESSAGE);
+                txtNombre.requestFocus();
+                return;
+            }
+
+            // CRUVM-15: guardar, confirmar y mostrar en la lista
+            dao.agregar(m);
+            JOptionPane.showMessageDialog(this,
+                    "Medicamento \"" + m.getNombre() + "\" guardado correctamente.",
+                    "Guardado", JOptionPane.INFORMATION_MESSAGE);
+            cargarTabla();
+            limpiarFormulario();
+
+        } catch (SQLException ex) {
+            mostrarError("No se pudo guardar el medicamento.\n"
+                    + "¿Está levantado el contenedor (docker compose up -d)?\n\n" + ex.getMessage());
+        }
     }
 
     /** Botón "Modificar". */
@@ -299,6 +322,50 @@ public class VentanaPrincipal extends JFrame {
     private int idSeleccionado() {
         int fila = tabla.getSelectedRow();
         return fila < 0 ? -1 : (int) modeloTabla.getValueAt(fila, 0);
+    }
+
+    /**
+     * Lee el formulario y revisa que esté completo.
+     * Devuelve el Medicamento listo para guardar, o null si falta algo
+     * (en ese caso ya avisó al usuario cuál dato falta).
+     * También sirve para Modificar (mismas validaciones).
+     */
+    private Medicamento leerFormulario() {
+        String nombre = txtNombre.getText().trim();
+        String principioActivo = txtPrincipioActivo.getText().trim();
+        String uso = txtUso.getText().trim();
+        String forma = (String) cbForma.getSelectedItem();
+        String textoFecha = txtVencimiento.getText().trim();
+
+        if (nombre.isEmpty()) {
+            return faltaDato("Falta el nombre del medicamento.", txtNombre);
+        }
+        if (principioActivo.isEmpty()) {
+            return faltaDato("Falta el principio activo.", txtPrincipioActivo);
+        }
+        if (uso.isEmpty()) {
+            return faltaDato("Falta indicar para qué sirve (uso).", txtUso);
+        }
+        if (textoFecha.isEmpty()) {
+            return faltaDato("Falta la fecha de vencimiento.", txtVencimiento);
+        }
+
+        LocalDate vencimiento;
+        try {
+            vencimiento = LocalDate.parse(textoFecha);
+        } catch (DateTimeParseException ex) {
+            return faltaDato("La fecha de vencimiento no es válida.\n"
+                    + "Use el formato AAAA-MM-DD, por ejemplo 2027-05-31.", txtVencimiento);
+        }
+
+        return new Medicamento(nombre, principioActivo, uso, forma, vencimiento);
+    }
+
+    /** Muestra el aviso, pone el cursor en el campo con problema y devuelve null. */
+    private Medicamento faltaDato(String mensaje, JTextField campo) {
+        JOptionPane.showMessageDialog(this, mensaje, "Dato faltante", JOptionPane.WARNING_MESSAGE);
+        campo.requestFocus();
+        return null;
     }
 
     private void limpiarFormulario() {

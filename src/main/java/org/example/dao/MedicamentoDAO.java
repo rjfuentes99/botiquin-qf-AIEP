@@ -82,10 +82,37 @@ public class MedicamentoDAO {
 
     /** Inserta un medicamento nuevo. */
     public void agregar(Medicamento m) throws SQLException {
-        // TODO: Implementar INSERT con PreparedStatement (seguir el patrón de listar()):
-        //  INSERT INTO medicamento (nombre, principio_activo, uso, forma, vencimiento) VALUES (?, ?, ?, ?, ?)
-        //  - Para la fecha usar ps.setDate(5, java.sql.Date.valueOf(m.getVencimiento())).
-        //  - El id lo genera la base (SERIAL); no se envía.
+        String sql = "INSERT INTO medicamento (nombre, principio_activo, uso, forma, vencimiento) "
+                + "VALUES (?, ?, ?, ?, ?)";
+
+        try (Connection con = Conexion.obtener();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, m.getNombre());
+            ps.setString(2, m.getPrincipioActivo());
+            ps.setString(3, m.getUso());
+            ps.setString(4, m.getForma());
+            ps.setDate(5, java.sql.Date.valueOf(m.getVencimiento()));
+            ps.executeUpdate(); // el id lo genera la base (SERIAL)
+        }
+    }
+
+    /**
+     * Indica si ya existe un medicamento con ese nombre
+     * (sin importar mayúsculas/minúsculas ni espacios extra).
+     */
+    public boolean existeNombre(String nombre) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM medicamento WHERE LOWER(TRIM(nombre)) = LOWER(TRIM(?))";
+
+        try (Connection con = Conexion.obtener();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, nombre);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1) > 0;
+            }
+        }
     }
 
     /** Actualiza un medicamento existente identificado por su id. */
