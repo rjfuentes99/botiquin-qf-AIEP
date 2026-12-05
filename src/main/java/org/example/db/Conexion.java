@@ -13,7 +13,7 @@ import java.sql.SQLException;
 public final class Conexion {
 
     private static final String HOST = env("DB_HOST", "localhost");
-    private static final String PORT = env("DB_PORT", "5433");
+    private static final String PORT = env("DB_PORT", "5432");
     private static final String NAME = env("DB_NAME", "botiquin");
     private static final String USER = env("DB_USER", "botiquin");
     private static final String PASSWORD = env("DB_PASSWORD", "botiquin");

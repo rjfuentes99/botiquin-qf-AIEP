@@ -117,10 +117,25 @@ public class MedicamentoDAO {
 
     /** Actualiza un medicamento existente identificado por su id. */
     public void modificar(Medicamento m) throws SQLException {
-        // TODO: Implementar UPDATE con PreparedStatement:
-        //  UPDATE medicamento SET nombre=?, principio_activo=?, uso=?, forma=?, vencimiento=? WHERE id=?
-        //  - Usar m.getId() en el WHERE.
-        //  - Opcional: si executeUpdate() devuelve 0, lanzar una excepción (no existe el id).
+        String sql = "UPDATE medicamento "
+                + "SET nombre = ?, principio_activo = ?, uso = ?, forma = ?, vencimiento = ? "
+                + "WHERE id = ?";
+
+        try (Connection con = Conexion.obtener();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, m.getNombre());
+            ps.setString(2, m.getPrincipioActivo());
+            ps.setString(3, m.getUso());
+            ps.setString(4, m.getForma());
+            ps.setDate(5, java.sql.Date.valueOf(m.getVencimiento()));
+            ps.setInt(6, m.getId());
+
+            int filasAfectadas = ps.executeUpdate();
+            if (filasAfectadas == 0) {
+                throw new SQLException("No existe un medicamento con id = " + m.getId());
+            }
+        }
     }
 
     /** Elimina el medicamento con el id indicado. */
