@@ -140,7 +140,17 @@ public class MedicamentoDAO {
 
     /** Elimina el medicamento con el id indicado. */
     public void eliminar(int id) throws SQLException {
-        // TODO: Implementar DELETE con PreparedStatement:
-        //  DELETE FROM medicamento WHERE id=?
+        String sql = "DELETE FROM medicamento WHERE id = ?";
+
+        try (Connection con = Conexion.obtener();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, id);
+
+            int filasAfectadas = ps.executeUpdate();
+            if (filasAfectadas == 0) {
+                throw new SQLException("No existe un medicamento con id = " + id);
+            }
+        }
     }
 }

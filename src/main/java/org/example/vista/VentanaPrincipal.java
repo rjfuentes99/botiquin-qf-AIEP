@@ -260,12 +260,34 @@ public class VentanaPrincipal extends JFrame {
 
     /** Botón "Eliminar". */
     private void eliminar() {
-        // TODO: Eliminar el medicamento seleccionado en la tabla:
-        //  1. Obtener el id con idSeleccionado(); si es -1, avisar "Seleccione un medicamento".
-        //  2. Pedir confirmación con JOptionPane.showConfirmDialog(...).
-        //  3. Si confirma, llamar a dao.eliminar(id) dentro de try/catch (SQLException -> mostrarError(...)).
-        //  4. Llamar a cargarTabla() y limpiarFormulario().
-        JOptionPane.showMessageDialog(this, "Eliminar: pendiente de implementar.");
+        int fila = tabla.getSelectedRow();
+        int id = idSeleccionado();
+        if (id < 0) {
+            JOptionPane.showMessageDialog(this,
+                    "Seleccione un medicamento en la tabla para eliminar.",
+                    "Sin selección", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        String nombre = String.valueOf(modeloTabla.getValueAt(fila, 1));
+        int respuesta = JOptionPane.showConfirmDialog(this,
+                "¿Seguro que desea eliminar \"" + nombre + "\" del botiquín?\n"
+                        + "Esta acción no se puede deshacer.",
+                "Confirmar eliminación", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (respuesta != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        try {
+            dao.eliminar(id);
+            JOptionPane.showMessageDialog(this,
+                    "Medicamento \"" + nombre + "\" eliminado correctamente.",
+                    "Eliminado", JOptionPane.INFORMATION_MESSAGE);
+            cargarTabla();
+            limpiarFormulario();
+        } catch (SQLException ex) {
+            mostrarError("No se pudo eliminar el medicamento.\n\n" + ex.getMessage());
+        }
     }
 
     // ------------------------------------------------------------------
