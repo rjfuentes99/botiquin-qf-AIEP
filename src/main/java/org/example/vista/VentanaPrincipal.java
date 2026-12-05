@@ -224,13 +224,38 @@ public class VentanaPrincipal extends JFrame {
 
     /** Botón "Modificar". */
     private void modificar() {
-        // TODO: Modificar el medicamento seleccionado en la tabla:
-        //  1. Obtener el id con idSeleccionado(); si es -1, avisar "Seleccione un medicamento".
-        //  2. Validar el formulario igual que en agregar().
-        //  3. Crear new Medicamento(id, nombre, principioActivo, uso, forma, vencimiento).
-        //  4. Llamar a dao.modificar(m) dentro de try/catch (SQLException -> mostrarError(...)).
-        //  5. Llamar a cargarTabla() y limpiarFormulario().
-        JOptionPane.showMessageDialog(this, "Modificar: pendiente de implementar.");
+        int id = idSeleccionado();
+        if (id < 0) {
+            JOptionPane.showMessageDialog(this,
+                    "Seleccione un medicamento en la tabla para modificar.",
+                    "Sin selección", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        Medicamento datos = leerFormulario();
+        if (datos == null) {
+            return; // ya se mostró el mensaje de validación
+        }
+
+        Medicamento editado = new Medicamento(
+                id,
+                datos.getNombre(),
+                datos.getPrincipioActivo(),
+                datos.getUso(),
+                datos.getForma(),
+                datos.getVencimiento()
+        );
+
+        try {
+            dao.modificar(editado);
+            JOptionPane.showMessageDialog(this,
+                    "Medicamento \"" + editado.getNombre() + "\" actualizado correctamente.",
+                    "Actualizado", JOptionPane.INFORMATION_MESSAGE);
+            cargarTabla();
+            limpiarFormulario();
+        } catch (SQLException ex) {
+            mostrarError("No se pudo modificar el medicamento.\n\n" + ex.getMessage());
+        }
     }
 
     /** Botón "Eliminar". */
